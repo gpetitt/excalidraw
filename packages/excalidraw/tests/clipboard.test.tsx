@@ -1,5 +1,7 @@
 import React from "react";
-import { vi } from "vitest";
+import { expect, vi } from "vitest";
+
+import { parseMermaidToExcalidraw } from "@excalidraw/mermaid-to-excalidraw";
 
 import { getLineHeightInPx } from "@excalidraw/element";
 
@@ -642,6 +644,58 @@ describe("clipboard - pasting mermaid definition", () => {
           expect.objectContaining({ type: "text", text: "A" }),
         ]),
       );
+    });
+  });
+
+  describe("Mermaid paste characterization", () => {
+    it("honors plain paste for an otherwise valid diagram", async () => {
+      vi.mocked(parseMermaidToExcalidraw).mockClear();
+      pasteWithCtrlCmdShiftV("flowchart TD\nA");
+      await waitFor(() => {
+        expect(
+          h.elements
+            .filter((element) => element.type === "text")
+            .map((element) => element.text),
+        ).toEqual(["flowchart TD\nA"]);
+      });
+      expect(parseMermaidToExcalidraw).not.toHaveBeenCalled();
+      expect(h.elements.some((element) => element.type === "rectangle")).toBe(
+        false,
+      );
+    });
+
+    it("converts a diagram exactly at the 100,000-character boundary", async () => {
+      vi.mocked(parseMermaidToExcalidraw).mockClear();
+      const definition = `${"flowchart TD\n%%".padEnd(99_998, " ")}\nA`;
+      pasteWithCtrlCmdV(definition);
+      await waitFor(() =>
+        expect(h.elements.some((element) => element.type === "rectangle")).toBe(
+          true,
+        ),
+      );
+      expect(parseMermaidToExcalidraw).toHaveBeenCalledExactlyOnceWith(
+        definition,
+      );
+      expect(
+        h.elements
+          .filter((element) => element.type === "text")
+          .map((element) => element.text),
+      ).toEqual(["A"]);
+    });
+
+    it("falls back to text without parsing an oversized diagram", async () => {
+      vi.mocked(parseMermaidToExcalidraw).mockClear();
+      pasteWithCtrlCmdV(`${"flowchart TD\n%%".padEnd(99_999, " ")}\nA`);
+      await waitFor(() =>
+        expect(
+          h.elements.some(
+            (element) =>
+              element.type === "text" && element.text === "flowchart TD",
+          ),
+        ).toBe(true),
+      );
+      expect(parseMermaidToExcalidraw).not.toHaveBeenCalled();
+      expect(h.elements.every((element) => element.type === "text")).toBe(true);
     });
   });
 });
