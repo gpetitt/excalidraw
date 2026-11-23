@@ -20,8 +20,10 @@ import "./VersionHistoryDialog.scss";
 
 import type { Snapshot } from "../data/versionSnapshots";
 import type { ElementChange } from "../data/versionComparison";
+import type { SyntheticEvent } from "react";
 
 const noChanges: readonly ElementChange[] = [];
+const keepInsideDialog = (event: SyntheticEvent) => event.stopPropagation();
 
 const VersionComparison = ({
   older,
@@ -252,7 +254,19 @@ export const VersionHistoryDialog = ({
         }
       }}
     >
-      <div className="version-history">
+      <div
+        className="version-history"
+        role="presentation"
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") {
+            keepInsideDialog(event);
+          }
+        }}
+        onKeyUp={keepInsideDialog}
+        onPaste={keepInsideDialog}
+        onCut={keepInsideDialog}
+        onCopy={keepInsideDialog}
+      >
         {error && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
         {!versions && !error && <p role="status">Loading saved versions…</p>}

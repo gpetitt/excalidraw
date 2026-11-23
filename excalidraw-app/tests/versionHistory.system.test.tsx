@@ -72,7 +72,13 @@ it("saves versions, previews the comparison, restores the editor and retains lat
   );
   expect(API.getElement(rectangle).x).toBe(100);
 
-  fireEvent.click(dialog.getByRole("button", { name: "Exit comparison" }));
+  const exitComparison = dialog.getByRole("button", {
+    name: "Exit comparison",
+  });
+  fireEvent.keyDown(exitComparison, { key: "z", code: "KeyZ", ctrlKey: true });
+  expect(API.getElement(rectangle).x).toBe(100);
+  expect(window.h.app.scene.getNonDeletedElements()).toHaveLength(2);
+  fireEvent.click(exitComparison);
   const versions = dialog.getByLabelText("Saved versions");
   fireEvent.change(versions, {
     target: {
