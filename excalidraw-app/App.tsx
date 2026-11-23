@@ -29,6 +29,7 @@ import {
   isTestEnv,
   preventUnload,
   resolvablePromise,
+  randomId,
   isRunningInIframe,
   isDevEnv,
 } from "@excalidraw/common";
@@ -101,6 +102,7 @@ import Collab, {
 } from "./collab/Collab";
 import { AppFooter } from "./components/AppFooter";
 import { AppMainMenu } from "./components/AppMainMenu";
+import { VersionHistoryDialog } from "./components/VersionHistoryDialog";
 import { AppWelcomeScreen } from "./components/AppWelcomeScreen";
 import {
   ExportToExcalidrawPlus,
@@ -217,6 +219,8 @@ const shareableLinkConfirmDialog = {
 const initializeScene = async (opts: {
   collabAPI: CollabAPI | null;
   excalidrawAPI: ExcalidrawImperativeAPI;
+  selectLocalDiagram: (id: string) => void;
+  startNewDiagram: () => void;
 }): Promise<
   { scene: ExcalidrawInitialDataState | null } & (
     | { isExternalScene: true; id: string; key: string }
@@ -231,6 +235,7 @@ const initializeScene = async (opts: {
   const externalUrlMatch = window.location.hash.match(/^#url=(.*)$/);
 
   const localDataState = importFromLocalStorage();
+  opts.selectLocalDiagram(localDataState.diagramId);
 
   let scene: Omit<
     RestoredDataState,
@@ -264,6 +269,9 @@ const initializeScene = async (opts: {
           jsonBackendMatch[2],
         );
 
+        if (imported.elements) {
+          opts.startNewDiagram();
+        }
         scene = {
           elements: bumpElementVersions(
             restoreElements(imported.elements, null, {
@@ -312,6 +320,7 @@ const initializeScene = async (opts: {
         !scene.elements.length ||
         (await openConfirmModal(shareableLinkConfirmDialog))
       ) {
+        opts.startNewDiagram();
         return { scene: data, isExternalScene };
       }
     } catch (error: any) {
@@ -374,6 +383,19 @@ const initializeScene = async (opts: {
 
 const ExcalidrawWrapper = () => {
   const excalidrawAPI = useExcalidrawAPI();
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [diagramId, setDiagramId] = useState<string | null>(null);
+  const activeDiagramId = useRef<string | null>(null);
+  const clearUndoOnChange = useRef(false);
+  const selectLocalDiagram = useCallback((id: string) => {
+    activeDiagramId.current = id;
+    setDiagramId(id);
+    setHistoryOpen(false);
+  }, []);
+  const startNewDiagram = useCallback(() => {
+    clearUndoOnChange.current = true;
+    selectLocalDiagram(randomId());
+  }, [selectLocalDiagram]);
 
   const [errorMessage, setErrorMessage] = useState("");
   const isCollabDisabled = isRunningInIframe();
@@ -562,7 +584,13 @@ const ExcalidrawWrapper = () => {
       return;
     }
 
-    initializeScene({ collabAPI, excalidrawAPI }).then(async (data) => {
+    const sceneOptions = {
+      collabAPI,
+      excalidrawAPI,
+      selectLocalDiagram,
+      startNewDiagram,
+    };
+    initializeScene(sceneOptions).then(async (data) => {
       loadImages(data, /* isInitialLoad */ true);
       initialStatePromiseRef.current.promise.resolve(data.scene);
     });
@@ -579,9 +607,12 @@ const ExcalidrawWrapper = () => {
         }
         excalidrawAPI.updateScene({ appState: { isLoading: true } });
 
-        initializeScene({ collabAPI, excalidrawAPI }).then((data) => {
+        initializeScene(sceneOptions).then((data) => {
           loadImages(data);
           if (data.scene) {
+            if (data.scene.elements && !collabAPI?.isCollaborating()) {
+              clearUndoOnChange.current = true;
+            }
             excalidrawAPI.updateScene({
               elements: restoreElements(data.scene.elements, null, {
                 repairBindings: true,
@@ -605,6 +636,10 @@ const ExcalidrawWrapper = () => {
         // don't sync if local state is newer or identical to browser state
         if (isBrowserStorageStateNewer(STORAGE_KEYS.VERSION_DATA_STATE)) {
           const localDataState = importFromLocalStorage();
+          if (localDataState.diagramId !== activeDiagramId.current) {
+            selectLocalDiagram(localDataState.diagramId);
+            clearUndoOnChange.current = true;
+          }
           const username = importUsernameFromLocalStorage();
           setLangCode(getPreferredLanguage());
           excalidrawAPI.updateScene({
@@ -685,7 +720,15 @@ const ExcalidrawWrapper = () => {
         false,
       );
     };
-  }, [isCollabDisabled, collabAPI, excalidrawAPI, setLangCode, loadImages]);
+  }, [
+    isCollabDisabled,
+    collabAPI,
+    excalidrawAPI,
+    setLangCode,
+    loadImages,
+    selectLocalDiagram,
+    startNewDiagram,
+  ]);
 
   useEffect(() => {
     const unloadHandler = (event: BeforeUnloadEvent) => {
@@ -717,40 +760,56 @@ const ExcalidrawWrapper = () => {
     appState: AppState,
     files: BinaryFiles,
   ) => {
+    if (clearUndoOnChange.current && !appState.isLoading) {
+      clearUndoOnChange.current = false;
+      excalidrawAPI?.history.clear();
+    }
     if (collabAPI?.isCollaborating()) {
       collabAPI.syncElements(elements);
     }
 
     // this check is redundant, but since this is a hot path, it's best
     // not to evaludate the nested expression every time
-    if (!LocalData.isSavePaused()) {
-      LocalData.save(elements, appState, files, () => {
-        if (excalidrawAPI) {
-          let didChange = false;
+    if (
+      activeDiagramId.current &&
+      !appState.isLoading &&
+      !LocalData.isSavePaused()
+    ) {
+      LocalData.save(
+        elements,
+        appState,
+        files,
+        () => {
+          if (excalidrawAPI) {
+            let didChange = false;
 
-          const elements = excalidrawAPI
-            .getSceneElementsIncludingDeleted()
-            .map((element) => {
-              if (
-                LocalData.fileStorage.shouldUpdateImageElementStatus(element)
-              ) {
-                const newElement = newElementWith(element, { status: "saved" });
-                if (newElement !== element) {
-                  didChange = true;
+            const elements = excalidrawAPI
+              .getSceneElementsIncludingDeleted()
+              .map((element) => {
+                if (
+                  LocalData.fileStorage.shouldUpdateImageElementStatus(element)
+                ) {
+                  const newElement = newElementWith(element, {
+                    status: "saved",
+                  });
+                  if (newElement !== element) {
+                    didChange = true;
+                  }
+                  return newElement;
                 }
-                return newElement;
-              }
-              return element;
-            });
+                return element;
+              });
 
-          if (didChange) {
-            excalidrawAPI.updateScene({
-              elements,
-              captureUpdate: CaptureUpdateAction.NEVER,
-            });
+            if (didChange) {
+              excalidrawAPI.updateScene({
+                elements,
+                captureUpdate: CaptureUpdateAction.NEVER,
+              });
+            }
           }
-        }
-      });
+        },
+        activeDiagramId.current,
+      );
     }
 
     // Render the debug scene if the debug canvas is available
@@ -949,6 +1008,7 @@ const ExcalidrawWrapper = () => {
         viewportStatusFrame={viewportStatusFrame}
         userToFollow={userToFollow}
         onChange={onChange}
+        onSceneImport={startNewDiagram}
         onExport={onExport}
         initialData={initialStatePromiseRef.current.promise}
         isCollaborating={isCollaborating}
@@ -1029,11 +1089,29 @@ const ExcalidrawWrapper = () => {
       >
         <AppMainMenu
           onCollabDialogOpen={onCollabDialogOpen}
+          onVersionHistoryOpen={
+            diagramId && !isCollaborating
+              ? () => setHistoryOpen(true)
+              : undefined
+          }
           isCollaborating={isCollaborating}
           isCollabEnabled={!isCollabDisabled}
           theme={appTheme}
           refresh={() => forceRefresh((prev) => !prev)}
         />
+        {historyOpen && diagramId && excalidrawAPI && !isCollaborating && (
+          <VersionHistoryDialog
+            key={diagramId}
+            diagramId={diagramId}
+            editor={excalidrawAPI}
+            isCurrent={() =>
+              activeDiagramId.current === diagramId &&
+              !collabAPI?.isCollaborating() &&
+              !excalidrawAPI.getAppState().isLoading
+            }
+            onClose={() => setHistoryOpen(false)}
+          />
+        )}
         <AppWelcomeScreen
           onCollabDialogOpen={onCollabDialogOpen}
           isCollabEnabled={!isCollabDisabled}
@@ -1080,7 +1158,10 @@ const ExcalidrawWrapper = () => {
           />
         )}
         {excalidrawAPI && !isCollabDisabled && (
-          <Collab excalidrawAPI={excalidrawAPI} />
+          <Collab
+            excalidrawAPI={excalidrawAPI}
+            onKeepRemoteScene={startNewDiagram}
+          />
         )}
 
         <ShareDialog

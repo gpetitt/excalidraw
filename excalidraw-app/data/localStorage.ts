@@ -8,6 +8,8 @@ import type { AppState } from "@excalidraw/excalidraw/types";
 
 import { STORAGE_KEYS } from "../app_constants";
 
+import { isHistoryId } from "./versionSnapshots";
+
 export const saveUsernameToLocalStorage = (username: string) => {
   try {
     localStorage.setItem(
@@ -57,20 +59,23 @@ export const importFromLocalStorage = () => {
   }
 
   let appState = null;
+  let diagramId = "local-canvas";
   if (savedState) {
     try {
+      const saved = JSON.parse(savedState);
+      if (isHistoryId(saved?.diagramHistoryId)) {
+        diagramId = saved.diagramHistoryId;
+      }
       appState = {
         ...getDefaultAppState(),
-        ...clearAppStateForLocalStorage(
-          JSON.parse(savedState) as Partial<AppState>,
-        ),
+        ...clearAppStateForLocalStorage(saved as Partial<AppState>),
       };
     } catch (error: any) {
       console.error(error);
       // Do nothing because appState is already null
     }
   }
-  return { elements, appState };
+  return { elements, appState, diagramId };
 };
 
 export const getElementsStorageSize = () => {

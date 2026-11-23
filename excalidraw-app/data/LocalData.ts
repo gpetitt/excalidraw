@@ -73,6 +73,7 @@ class LocalFileManager extends FileManager {
 const saveDataStateToLocalStorage = (
   elements: readonly ExcalidrawElement[],
   appState: AppState,
+  diagramHistoryId: string,
 ) => {
   const localStorageQuotaExceeded = appJotaiStore.get(
     localStorageQuotaExceededAtom,
@@ -93,7 +94,7 @@ const saveDataStateToLocalStorage = (
     );
     localStorage.setItem(
       STORAGE_KEYS.LOCAL_STORAGE_APP_STATE,
-      JSON.stringify(_appState),
+      JSON.stringify({ ..._appState, diagramHistoryId }),
     );
     updateBrowserStateVersion(STORAGE_KEYS.VERSION_DATA_STATE);
     if (localStorageQuotaExceeded) {
@@ -120,9 +121,10 @@ export class LocalData {
       elements: readonly ExcalidrawElement[],
       appState: AppState,
       files: BinaryFiles,
+      diagramId: string,
       onFilesSaved: () => void,
     ) => {
-      saveDataStateToLocalStorage(elements, appState);
+      saveDataStateToLocalStorage(elements, appState, diagramId);
 
       await this.fileStorage.saveFiles({
         elements,
@@ -139,10 +141,11 @@ export class LocalData {
     appState: AppState,
     files: BinaryFiles,
     onFilesSaved: () => void,
+    diagramId = "local-canvas",
   ) => {
     // we need to make the `isSavePaused` check synchronously (undebounced)
     if (!this.isSavePaused()) {
-      this._save(elements, appState, files, onFilesSaved);
+      this._save(elements, appState, files, diagramId, onFilesSaved);
     }
   };
 

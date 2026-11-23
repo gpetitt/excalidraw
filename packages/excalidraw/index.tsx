@@ -70,6 +70,7 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
     className,
     ownerDocument = document,
     onChange,
+    onSceneImport,
     onThemeChange,
     onIncrement,
     initialData,
@@ -212,6 +213,7 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
           className={className}
           ownerDocument={ownerDocument}
           onChange={onChange}
+          onSceneImport={onSceneImport}
           onThemeChange={onThemeChange}
           onIncrement={onIncrement}
           initialData={initialData}

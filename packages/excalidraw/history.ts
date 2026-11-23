@@ -106,8 +106,12 @@ export class History {
   constructor(private readonly store: Store) {}
 
   public clear() {
+    if (this.isUndoStackEmpty && this.isRedoStackEmpty) {
+      return;
+    }
     this.undoStack.length = 0;
     this.redoStack.length = 0;
+    this.onHistoryChangedEmitter.trigger(new HistoryChangedEvent());
   }
 
   /**

@@ -791,6 +791,8 @@ export interface ExcalidrawProps {
    * @default document
    */
   ownerDocument?: Document;
+  /** Called immediately before a successfully imported file replaces the drawing. */
+  onSceneImport?: () => void;
   onChange?: (
     elements: readonly OrderedExcalidrawElement[],
     appState: AppState,

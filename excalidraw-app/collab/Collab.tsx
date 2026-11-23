@@ -129,6 +129,7 @@ export interface CollabAPI {
 }
 
 interface CollabProps {
+  onKeepRemoteScene?: () => void;
   excalidrawAPI: ExcalidrawImperativeAPI;
 }
 
@@ -390,6 +391,7 @@ class Collab extends PureComponent<CollabProps, CollabState> {
       resetBrowserStateVersions();
 
       window.history.pushState({}, APP_NAME, window.location.origin);
+      this.props.onKeepRemoteScene?.();
       this.destroySocketClient();
 
       LocalData.fileStorage.reset();

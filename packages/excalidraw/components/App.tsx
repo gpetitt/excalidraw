@@ -3053,6 +3053,10 @@ class App extends React.Component<AppProps, AppState> {
       return;
     }
 
+    if (actionResult.importedScene && this.props.onSceneImport) {
+      this.props.onSceneImport();
+    }
+
     this.store.scheduleAction(actionResult.captureUpdate);
 
     let didUpdate = false;
@@ -13058,6 +13062,7 @@ class App extends React.Component<AppProps, AppState> {
           );
           this.syncActionResult({
             ...scene,
+            importedScene: true,
             appState: {
               ...(scene.appState || this.state),
               isLoading: false,
@@ -13213,6 +13218,7 @@ class App extends React.Component<AppProps, AppState> {
         this.setState({ isLoading: true });
         this.syncActionResult({
           ...ret.data,
+          importedScene: true,
           appState: {
             ...(ret.data.appState || this.state),
             isLoading: false,
