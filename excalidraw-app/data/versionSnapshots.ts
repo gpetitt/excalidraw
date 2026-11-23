@@ -249,7 +249,12 @@ export const prepareRestore = (scene: SnapshotScene, disableEmbeds = true) => {
   if (elements.length !== copy.elements.length) {
     throw new Error("This version contains damaged elements.");
   }
-  return { ...copy, elements: getNonDeletedElements(elements) };
+  const { name, viewBackgroundColor } = copy.appState;
+  return {
+    elements: getNonDeletedElements(elements),
+    appState: { name, viewBackgroundColor },
+    files: copy.files,
+  };
 };
 
 export const applyRestore = (

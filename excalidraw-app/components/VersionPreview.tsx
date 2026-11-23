@@ -49,7 +49,7 @@ const renderPreview = async (
     return canvas;
   }
 
-  const appState = restoreAppState(scene.appState, null);
+  const appState = restoreAppState(prepared.appState, null);
   const drawing = await exportToCanvas(
     prepared.elements,
     {

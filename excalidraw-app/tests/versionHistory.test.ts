@@ -96,6 +96,24 @@ describe("version repository", () => {
     expect(await history.list()).toEqual([original]);
   });
 
+  it("keeps the outgoing backup when the editor fails after applying the scene", async () => {
+    const history = new VersionHistory("partial-restore");
+    const target = createSnapshot("partial-restore", scene(), "Target", "", 1);
+    await history.append([target]);
+    const editor = editorFor(scene([]));
+    vi.mocked(editor.setViewport).mockImplementation(() => {
+      throw new Error("Viewport unavailable");
+    });
+    await expect(history.restore(target, editor, () => true)).rejects.toThrow(
+      "Viewport unavailable",
+    );
+    expect(editor.updateScene).toHaveBeenCalledTimes(1);
+    expect((await history.list()).map(({ name }) => name)).toEqual([
+      "Before restore",
+      "Target",
+    ]);
+  });
+
   it("restores an image and settings without replacing the same file ID used by undo", async () => {
     const id = "picture" as FileId;
     const image = API.createElement({ type: "image", id: "image", fileId: id });
@@ -173,7 +191,12 @@ describe("version repository", () => {
         },
       ]),
     );
-    const restored = prepareRestore(original);
+    const stored = {
+      ...original,
+      appState: { ...original.appState, zenModeEnabled: true },
+    };
+    const restored = prepareRestore(stored);
+    expect(restored.appState).toEqual(original.appState);
     expect(restored.elements.map((element) => element.id)).toEqual([
       "restore",
       "embed",

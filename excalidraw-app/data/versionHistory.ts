@@ -21,17 +21,20 @@ export type HistoryStorage = {
   ) => Promise<void>;
 };
 
-const store = createStore("excalidraw-version-history", "diagrams");
-
-const indexedDBStorage: HistoryStorage = {
-  read: (id) => get(id, store),
-  update: (id, transform) => update(id, transform, store),
+const createHistoryStorage = (): HistoryStorage => {
+  let store: ReturnType<typeof createStore>;
+  const getStore = () =>
+    (store ??= createStore("excalidraw-version-history", "diagrams"));
+  return {
+    read: (id) => get(id, getStore()),
+    update: (id, transform) => update(id, transform, getStore()),
+  };
 };
 
 export class VersionHistory {
   constructor(
     private readonly diagramId: string,
-    private readonly storage: HistoryStorage = indexedDBStorage,
+    private readonly storage: HistoryStorage = createHistoryStorage(),
   ) {
     if (!isHistoryId(diagramId)) {
       throw new Error("Invalid drawing ID.");
@@ -127,9 +130,16 @@ export class VersionHistory {
           "The active drawing changed before restoration could finish.",
         );
       }
-      applyRestore(editor, target);
     } catch (error) {
       await this.discard([backup.id, restored.id]);
+      throw error;
+    }
+    try {
+      applyRestore(editor, target);
+    } catch (error) {
+      // The editor may already have applied part of the scene.
+      // Keep the outgoing drawing recoverable if an editor operation fails.
+      await this.discard([restored.id]);
       throw error;
     }
     return { updated, restored };
