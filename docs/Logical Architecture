@@ -1,0 +1,79 @@
+# Logical Architecture and Interaction Diagrams
+
+---
+
+# Part 1: Identify the Architectural Style
+
+Excalidraw uses a hybrid software architecture instead of fitting entirely into one architectural style. The project mainly combines layered architecture with event-driven and client-server architecture.
+
+At the application level, `excalidraw-app/App.tsx` coordinates the main user interface and uses the reusable Excalidraw editor. The editor and its components are primarily located inside `packages/excalidraw`, while the lower-level definitions and operations for drawable elements are separated into `packages/element`.
+
+Collaboration functionality is separated into `excalidraw-app/collab`. Within this area, `Collab.tsx` manages collaboration state and coordinates collaboration operations. `Portal.tsx` is responsible for Socket.IO communication.
+
+The dependency direction also demonstrates the layered structure. `App.tsx` depends on the editor and collaboration functionality. `Collab.tsx` then depends on editor operations, element operations, persistence utilities, encryption functionality, and `Portal`.
+
+The collaboration subsystem also demonstrates event-driven and client-server behavior because socket events are transmitted and received asynchronously. `Portal` responds to collaboration events and encrypts outgoing information before transmitting it through the socket.
+
+Therefore, Excalidraw can be classified as a hybrid architecture combining layered, event-driven, and client-server architectural styles.
+
+---
+
+# Part 2: Logical Architecture Diagram
+
+The following diagram shows the major logical areas of Excalidraw and their primary dependency directions.
+
+```mermaid
+flowchart TD
+
+    subgraph UI["Application / UI Layer"]
+        APP["excalidraw-app<br/>App.tsx"]
+    end
+
+    subgraph EDITOR["Editor Layer"]
+        EX["packages/<br/>excalidraw"]
+        COMP["components"]
+        ACTIONS["actions"]
+
+        EX --> COMP
+        EX --> ACTIONS
+    end
+
+    subgraph COLLAB["Collaboration Layer"]
+        COL["Collab.tsx"]
+        PORTAL["Portal.tsx"]
+
+        COL --> PORTAL
+    end
+
+    subgraph DOMAIN["Domain Layer"]
+        ELEMENT["packages/<br/>element"]
+        TYPES["element/types"]
+
+        ELEMENT --> TYPES
+    end
+
+    subgraph DATA["Data / Persistence"]
+        FM["FileManager"]
+        FIREBASE["Firebase"]
+        LOCAL["LocalData"]
+        ENCRYPT["Encryption"]
+    end
+
+    subgraph NETWORK["External"]
+        SOCKET["Socket.IO"]
+    end
+
+    APP --> EX
+    APP --> COL
+
+    EX --> ELEMENT
+
+    COL --> ELEMENT
+    COL --> FM
+    COL --> FIREBASE
+    COL --> LOCAL
+    COL --> ENCRYPT
+
+    PORTAL --> FM
+    PORTAL --> ENCRYPT
+    PORTAL --> SOCKET

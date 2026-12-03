@@ -34,6 +34,42 @@ const createConvertArgs = (
 };
 
 describe("convertMermaidToExcalidraw", () => {
+  it.each(["graph TD\nA --> B", "a".repeat(100_000)])(
+    "passes accepted input to the parser",
+    async (definition) => {
+      const parseError = new Error("Parser reached");
+      const parse = vi
+        .fn<ParseMermaidToExcalidraw>()
+        .mockRejectedValue(parseError);
+      const result = await convertMermaidToExcalidraw(
+        createConvertArgs(definition, parse),
+      );
+      expect(parse).toHaveBeenCalledExactlyOnceWith(definition);
+      expect(result).toEqual({ success: false, error: parseError });
+    },
+  );
+
+  it.each(["a".repeat(100_001), '"'.repeat(100_001)])(
+    "rejects oversized input before parsing or retrying",
+    async (definition) => {
+      const parse = vi.fn<ParseMermaidToExcalidraw>();
+      const args = createConvertArgs(definition, parse);
+      const originalData = args.data.current;
+      const result = await convertMermaidToExcalidraw(args);
+      expect(parse).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        success: false,
+        error: new Error(
+          "Mermaid definition exceeds the maximum length of 100000 characters.",
+        ),
+      });
+      if (!result.success) {
+        expect(args.setError).toHaveBeenCalledWith(result.error);
+      }
+      expect(args.data.current).toBe(originalData);
+    },
+  );
+
   it("returns the original parse error when quote-normalized fallback also fails", async () => {
     const originalError = new Error("Parse error on line 9: ...");
     const fallbackError = new Error("Parse error on line 6: ...");

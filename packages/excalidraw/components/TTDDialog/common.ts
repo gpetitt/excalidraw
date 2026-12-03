@@ -15,6 +15,8 @@ import type {
 
 import { EditorLocalStorage } from "../../data/EditorLocalStorage";
 
+import { validateMermaidInput } from "./mermaidValidation";
+
 import type { MermaidToExcalidrawLibProps } from "./types";
 
 import type { AppClassProperties, BinaryFiles } from "../../types";
@@ -72,6 +74,8 @@ export const convertMermaidToExcalidraw = async ({
 
   let ret;
   try {
+    // Quote normalization below preserves length, so this covers the retry too.
+    validateMermaidInput(mermaidDefinition);
     const api = await mermaidToExcalidrawLib.api;
 
     try {
@@ -98,9 +102,28 @@ export const convertMermaidToExcalidraw = async ({
     setError(null);
 
     data.current = {
-      elements: convertToExcalidrawElements(elements, {
-        regenerateIds: true,
-      }),
+      elements: convertToExcalidrawElements(
+        elements.map((element) => {
+          // Normalize Mermaid line breaks as text before sizing bound labels.
+          if ("label" in element && element.label) {
+            return {
+              ...element,
+              label: {
+                ...element.label,
+                text: element.label.text.replace(/<br\s*\/?>/gi, "\n"),
+              },
+            };
+          }
+          if (element.type === "text") {
+            return {
+              ...element,
+              text: element.text.replace(/<br\s*\/?>/gi, "\n"),
+            };
+          }
+          return element;
+        }),
+        { regenerateIds: true },
+      ),
       files,
     };
 

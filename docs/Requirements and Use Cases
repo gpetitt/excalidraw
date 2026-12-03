@@ -1,0 +1,213 @@
+Part 1: Requirements (FURPS+)
+
+Functional: The system must allow users to draw vector shapes (rectangles, diamonds, ellipses, lines) on an infinite canvas and customize their appearance (stroke color, fill style, stroke width).
+
+Evidence: Implemented in src/element/ (e.g., src/element/newElement.ts, src/element/typeChecks.ts) and rendered in src/renderer/renderScene.ts.
+
+Usability: The UI must support internationalization (i18n), enabling dynamic locale switching across interface strings.
+
+Evidence: Localization files located under src/i18n/locales/ (e.g., en.json, de.json) managed by src/i18n.ts.
+
+Reliability: The system must automatically persist canvas state locally so user progress is restored upon refreshing or navigating away.
+
+Evidence: Handled in src/data/localStorage.ts and src/data/restore.ts.
+
+Performance: Real-time state updates (such as element position shifts during dragging) must minimize UI re-renders to maintain 60 FPS performance on large scenes.
+
+Evidence: State optimization using Jotai atoms in src/jotai.ts alongside canvas render loops in src/scene/ optimized via RAF (requestAnimationFrame).
+
+Supportability: The project must support modular component packaging and external integration as an npm package.
+
+Evidence: Excalidraw package wrapper and entry points defined in packages/excalidraw/index.tsx and configured via packages/excalidraw/README.md.
+
+Plus (Implementation / Licensing): The codebase must adhere to open-source distribution under the MIT License.
+
+Evidence: LICENSE file in the root repository path.
+
+Part 2: Actors
+
+Primary Actor (End User / Canvas Creator): An individual interactive user who creates, edits, and organizes visual diagrams on the Excalidraw canvas interface.
+
+Supporting Actor (Firebase / WebRTC Backend Service): An external service provider that manages real-time synchronization states, scene data transport, and room collaboration signaling between client instances.
+
+Offstage Actor (Open-Source Package Developer / Integrator): A third-party developer who imports the @excalidraw/excalidraw npm package into their own web applications and monitors library compatibility without directly interacting with the drawing canvas.
+
+Part 3: Brief Use Cases
+
+Create System Architecture Diagram: The primary actor opens the canvas, selects diagramming tools from the top toolbar, draws multiple connected vector elements, and formats them with custom hand-drawn stroke styles to map out a software system architecture.
+
+Implementation: src/components/App.tsx and src/scene/
+
+Export Canvas to PNG Image: The primary actor accesses the main canvas menu, configures image export options (such as dark mode toggle and scale), and exports the canvas visual content as an image file to local disk storage.
+
+Implementation: src/components/ExportDialog.tsx and src/data/blob.ts
+
+Collaborate in Live Room Session: The primary actor initiates a shareable collaboration room session and transmits canvas element changes in real time to connected remote peers across the web.
+
+Implementation: packages/excalidraw/collab/ and src/excalidraw-app/
+
+Part 4: Fully-Dressed Use Cases
+
+Use Case 1: Create System Architecture Diagram
+
+Primary Actor: End User / Canvas Creator
+
+Stakeholders and Interests:
+
+End User: Wants a fast, responsive interface to quickly visualize ideas with clear visual feedback.
+
+Integrator / Host System: Needs local state sync to prevent data loss without causing excessive network overhead.
+
+Preconditions: The Excalidraw application is loaded in a modern web browser, and an active canvas view is displayed.
+
+Success Guarantee: The newly created elements are drawn on the canvas surface, registered in the application state, and saved to browser local storage.
+
+Main Success Scenario:
+
+The user selects a shape tool (e.g., Rectangle) from the top toolbar.
+
+The system updates the active tool state and displays a selection highlight around the chosen tool.
+
+The user clicks and drags across the canvas surface to define the shape's dimensions.
+
+The system updates the scene element array and renders the new element on the active canvas layer in real time.
+
+The user releases the mouse button to complete the gesture.
+
+The system finalizes the element state, adds an entry to the undo history stack, and persists the scene state to local storage.
+
+Extensions:
+
+3a. The user presses the Escape key while dragging:
+
+The system cancels current shape creation and removes temporary draw coordinates from state.
+
+The system redraws the canvas scene without the pending element.
+
+6a. Browser storage quota is exceeded:
+
+The system catches the storage exception silently or alerts via a local toast notification.
+
+The element remains in memory within active application state.
+
+Special Requirements: Element creation rendering loop must run smoothly at 60 FPS.
+
+Implemented in: src/components/App.tsx, src/element/newElement.ts, src/renderer/renderScene.ts
+
+Use Case 2: Export Canvas to PNG Image
+
+Primary Actor: End User / Canvas Creator
+
+Stakeholders and Interests:
+
+End User: Expects a clean, high-resolution exported file formatted accurately with chosen options (background toggle, scale, dark mode).
+
+Preconditions: At least one element exists on the canvas scene.
+
+Success Guarantee: A .png file representing the current scene is generated and downloaded via the user's browser download manager.
+
+Main Success Scenario:
+
+The user opens the main application menu and clicks "Export image".
+
+The system opens the Export modal overlay displaying an image preview along with export settings.
+
+The user toggles export options (e.g., selecting transparent background and 2x scale).
+
+The system re-renders the hidden preview canvas using selected settings and updates the modal preview image.
+
+The user clicks the "Export to PNG" button.
+
+The system encodes the rendered canvas context into a PNG Blob, triggers a local file download, and closes the modal.
+
+Extensions:
+
+1a. The canvas contains no elements:
+
+The system displays an empty export preview and disables export action buttons.
+
+5a. File system write permissions are blocked by the browser:
+
+The system prompts the user to manually right-click and save the generated preview image directly.
+
+Special Requirements: PNG export must preserve hand-drawn canvas font rendering and vector stroke fidelity.
+
+Implemented in: src/components/ExportDialog.tsx, src/data/blob.ts, src/data/image.ts
+
+Use Case 3: Collaborate in Live Room Session
+
+Primary Actor: End User / Canvas Creator
+
+Stakeholders and Interests:
+
+End User: Wants real-time synchronization of canvas edits with remote collaborators without losing local changes.
+
+Remote Collaborators: Need instant visual updates when peers make canvas modifications.
+
+Preconditions: An active internet connection is available.
+
+Success Guarantee: A shareable session link is generated, establishing a web socket / WebRTC connection that broadcasts canvas actions to connected clients.
+
+Main Success Scenario:
+
+The user clicks the "Live collaboration" button in the top header.
+
+The system displays the collaboration dialog with an option to start a session.
+
+The user clicks "Start session".
+
+The system generates a unique room ID and encryption key, opens a WebRTC/WebSocket connection to the signaling server, and displays a shareable room URL.
+
+The user copies and shares the room link with a collaborator.
+
+The collaborator navigates to the shared link, establishing a connection to the same session.
+
+The user edits an element on the canvas.
+
+The system serializes and encrypts the delta change, sending it across the active network socket to update remote clients.
+
+Extensions:
+
+4a. The signaling backend server is unreachable:
+
+The system displays an error message indicating session creation failed.
+
+The application reverts to single-user local offline mode.
+
+8a. Concurrent edits occur on the same element:
+
+The system applies conflict resolution logic based on element timestamps/versioning, maintaining state consistency across clients.
+
+Special Requirements: End-to-end encryption must be applied to scene data before transmission over external sockets.
+
+Implemented in: packages/excalidraw/collab/, src/excalidraw-app/collab/, src/components/LiveCollaborationTrigger.tsx
+
+
+
+
+Diagram: .puml file
+
+@startuml Excalidraw_Use_Case_Diagram
+
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Canvas Creator\n(End User)" as User << Primary >>
+actor "Firebase / WebRTC\nBackend Service" as Backend << Supporting >>
+actor "Package Developer\n(Integrator)" as Developer << Offstage >>
+
+rectangle "Excalidraw System" {
+    usecase "Create System Architecture Diagram" as UC1
+    usecase "Export Canvas to PNG Image" as UC2
+    usecase "Collaborate in Live Room Session" as UC3
+}
+
+User --> UC1
+User --> UC2
+User --> UC3
+
+UC3 --> Backend
+
+Developer ..> (Excalidraw System) : monitors API / npm package
+
+@enduml

@@ -9,6 +9,7 @@ import { t } from "../../../i18n";
 
 import { errorAtom, rateLimitsAtom, chatHistoryAtom } from "../TTDContext";
 import { useChatAgent } from "../Chat";
+import { validateMermaidInput } from "../mermaidValidation";
 
 import {
   addMessages,
@@ -191,6 +192,7 @@ export const useTextGeneration = ({
       }
 
       try {
+        validateMermaidInput(generatedResponse ?? "");
         await parseMermaidToExcalidraw(generatedResponse ?? "");
         trackEvent("ai", "mermaid parse success", "ttd");
       } catch (error: any) {

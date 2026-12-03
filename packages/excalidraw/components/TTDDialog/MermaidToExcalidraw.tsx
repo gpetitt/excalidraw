@@ -22,6 +22,7 @@ import {
   isMermaidAutoFixableError,
 } from "./utils/mermaidError";
 import { getMermaidAutoFixCandidates } from "./utils/mermaidAutoFix";
+import { validateMermaidInput } from "./mermaidValidation";
 import {
   convertMermaidToExcalidraw,
   insertToEditor,
@@ -173,6 +174,7 @@ const MermaidToExcalidraw = ({
           triedCandidates += 1;
 
           try {
+            validateMermaidInput(current.text);
             await api.parseMermaidToExcalidraw(current.text);
             if (!cancelled) {
               setAutoFixCandidate(current.text);
