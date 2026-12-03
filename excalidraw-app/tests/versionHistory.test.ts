@@ -208,6 +208,44 @@ describe("version repository", () => {
 });
 
 describe("compare scenes", () => {
+  it("reports image content changes after stacking order and ignores file IDs alone", () => {
+    const fileId = "original" as FileId;
+    const replacementId = "replacement" as FileId;
+    const image = API.createElement({ type: "image", id: "image", fileId });
+    const shape = API.createElement({ id: "shape" });
+    const file = {
+      id: fileId,
+      mimeType: "image/png" as const,
+      dataURL: "data:image/png;base64,b2xk" as DataURL,
+      created: 0,
+    };
+    const before = {
+      ...scene(getNonDeletedElements([image, shape])),
+      files: { [fileId]: file },
+    };
+    const replacement = { ...image, fileId: replacementId };
+    const after = {
+      ...scene(getNonDeletedElements([replacement, shape])),
+      files: { [replacementId]: { ...file, id: replacementId } },
+    };
+    expect(compareScenes(before, after).changes).toEqual([]);
+
+    const reordered = {
+      ...after,
+      elements: [...after.elements].reverse(),
+      files: {
+        [replacementId]: {
+          ...after.files[replacementId],
+          dataURL: "data:image/png;base64,bmV3" as DataURL,
+        },
+      },
+    };
+    expect(compareScenes(before, reordered).changes).toEqual([
+      { id: "shape", label: "rectangle", kinds: ["order"] },
+      { id: "image", label: "image", kinds: ["order", "other"] },
+    ]);
+  });
+
   it("ignores metadata and handles identical and empty drawings", () => {
     const previous = scene();
     expect(compareScenes(scene([]), scene([])).changes).toEqual([]);

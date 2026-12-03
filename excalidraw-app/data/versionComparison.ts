@@ -13,6 +13,14 @@ export const changeLabels = {
 } as const;
 
 type ChangeKind = keyof typeof changeLabels;
+type ModificationKind = Exclude<ChangeKind, "added" | "removed">;
+type ComparisonElement = SnapshotScene["elements"][number] &
+  Record<string, unknown>;
+
+interface ComparisonStrategy {
+  kind: ModificationKind;
+  hasChanged: (before: ComparisonElement, after: ComparisonElement) => boolean;
+}
 
 export type ElementChange = {
   id: string;
@@ -91,14 +99,19 @@ const equal = (a: unknown, b: unknown): boolean => {
   );
 };
 
-export const compareScenes = (older: SnapshotScene, newer: SnapshotScene) => {
-  const before = new Map(
-    older.elements.map((element) => [element.id, element]),
-  );
-  const after = new Map(newer.elements.map((element) => [element.id, element]));
-  const oldOrder = older.elements.filter(({ id }) => after.has(id));
+const fieldStrategies = (Object.keys(fields) as (keyof typeof fields)[]).map(
+  (kind): ComparisonStrategy => ({
+    kind,
+    hasChanged: (before, after) =>
+      fields[kind].some((key) => !equal(before[key], after[key])),
+  }),
+);
+
+const createOrderStrategy = (
+  oldOrder: SnapshotScene["elements"],
+  newOrder: SnapshotScene["elements"],
+): ComparisonStrategy => {
   const ranks = new Map(oldOrder.map(({ id }, index) => [id, index]));
-  const newOrder = newer.elements.filter(({ id }) => before.has(id));
   const reordered = new Set<string>();
   // An ID has changed its relative order if it crosses any common ID.
   let greatestEarlierRank = -1;
@@ -118,6 +131,37 @@ export const compareScenes = (older: SnapshotScene, newer: SnapshotScene) => {
     }
     smallestLaterRank = Math.min(smallestLaterRank, rank);
   }
+  return { kind: "order", hasChanged: (_, after) => reordered.has(after.id) };
+};
+
+const createOtherStrategy = (
+  older: SnapshotScene,
+  newer: SnapshotScene,
+): ComparisonStrategy => ({
+  kind: "other",
+  hasChanged: (before, after) =>
+    [...new Set([...Object.keys(before), ...Object.keys(after)])].some(
+      (key) => !excluded.has(key) && !equal(before[key], after[key]),
+    ) ||
+    (before.type === "image" &&
+      after.type === "image" &&
+      (before.fileId ? older.files[before.fileId]?.dataURL : undefined) !==
+        (after.fileId ? newer.files[after.fileId]?.dataURL : undefined)),
+});
+
+export const compareScenes = (older: SnapshotScene, newer: SnapshotScene) => {
+  const before = new Map(
+    older.elements.map((element) => [element.id, element]),
+  );
+  const after = new Map(newer.elements.map((element) => [element.id, element]));
+  const strategies = [
+    ...fieldStrategies,
+    createOrderStrategy(
+      older.elements.filter(({ id }) => after.has(id)),
+      newer.elements.filter(({ id }) => before.has(id)),
+    ),
+    createOtherStrategy(older, newer),
+  ];
   const changes: ElementChange[] = [];
   for (const element of newer.elements) {
     const prior = before.get(element.id);
@@ -125,26 +169,12 @@ export const compareScenes = (older: SnapshotScene, newer: SnapshotScene) => {
     if (!prior) {
       kinds.push("added");
     } else {
-      const a: Record<string, unknown> = { ...prior };
-      const b: Record<string, unknown> = { ...element };
-      for (const kind of Object.keys(fields) as (keyof typeof fields)[]) {
-        if (fields[kind].some((key) => !equal(a[key], b[key]))) {
-          kinds.push(kind);
+      const a = { ...prior };
+      const b = { ...element };
+      for (const strategy of strategies) {
+        if (strategy.hasChanged(a, b)) {
+          kinds.push(strategy.kind);
         }
-      }
-      if (reordered.has(element.id)) {
-        kinds.push("order");
-      }
-      if (
-        [...new Set([...Object.keys(a), ...Object.keys(b)])].some(
-          (key) => !excluded.has(key) && !equal(a[key], b[key]),
-        ) ||
-        (prior.type === "image" &&
-          element.type === "image" &&
-          (prior.fileId ? older.files[prior.fileId]?.dataURL : undefined) !==
-            (element.fileId ? newer.files[element.fileId]?.dataURL : undefined))
-      ) {
-        kinds.push("other");
       }
     }
     if (kinds.length) {
