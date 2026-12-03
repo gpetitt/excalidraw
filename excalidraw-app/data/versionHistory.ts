@@ -1,14 +1,12 @@
 import { createStore, get, update } from "idb-keyval";
 
 import { compareScenes } from "./versionComparison";
+import { prepareRestorationSnapshots } from "./versionRestoreSnapshots";
 import {
   applyRestore,
   captureScene,
-  createSnapshot,
   isHistoryId,
-  prepareRestore,
   readSnapshots,
-  snapshotLabel,
 } from "./versionSnapshots";
 
 import type { Snapshot, SnapshotEditor } from "./versionSnapshots";
@@ -98,24 +96,9 @@ export class VersionHistory {
     if (version.diagramId !== this.diagramId || !isCurrent()) {
       throw new Error("That version belongs to a different drawing.");
     }
-    const target = prepareRestore(version.scene);
-    const current = captureScene(editor);
-    const timestamp = Date.now();
-    const backup = createSnapshot(
-      this.diagramId,
-      current,
-      "Before restore",
-      "Drawing before restoration",
-      timestamp,
-    );
-    const restored = createSnapshot(
-      this.diagramId,
-      target,
-      "",
-      `Restored ${snapshotLabel(version)}. ${
-        compareScenes(current, target).summary
-      }`,
-      timestamp + 1,
+    const { target, current, backup, restored } = prepareRestorationSnapshots(
+      version,
+      editor,
     );
     const updated = await this.append([backup, restored], version.id);
     try {
