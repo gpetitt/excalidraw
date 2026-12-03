@@ -1,0 +1,9 @@
+sequenceDiagram
+    actor User as Creator
+    participant App as Excalidraw web app
+    User->>App: Select a tool and draw an element
+    App-->>User: Show the drawn element
+    User->>App: Open image export
+    App-->>User: Show preview and export options
+    User->>App: Change options and request PNG
+    App-->>User: Provide the PNG or show an export error

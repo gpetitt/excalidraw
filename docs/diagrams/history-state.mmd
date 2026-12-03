@@ -1,0 +1,16 @@
+stateDiagram-v2
+    [*] --> Loading: dialog mounts
+    Loading --> Browse: list resolves
+    Loading --> LoadError: list rejects
+    Browse --> Comparing: compare with at least two entries
+    Comparing --> Browse: exit comparison
+    Browse --> ConfirmingRestore: request restore
+    ConfirmingRestore --> Browse: cancel
+    ConfirmingRestore --> Restoring: confirm and set busy
+    Restoring --> Browse: success selects restored entry
+    Restoring --> ConfirmingRestore: failure shows error
+    Browse --> Closed: close
+    Comparing --> Closed: close
+    ConfirmingRestore --> Closed: close
+    LoadError --> Closed: close
+    Closed --> [*]

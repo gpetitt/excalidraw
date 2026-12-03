@@ -1,0 +1,23 @@
+classDiagram
+    class LocalDrawing
+    class DrawingTimeline
+    class Checkpoint
+    class SceneState
+    class DrawingElement
+    class ImageAsset
+    class ComparisonResult
+    class ElementChange
+    class LiveRoom
+    class SharedDrawing
+    class Collaborator
+    LocalDrawing "1" *-- "1" DrawingTimeline
+    DrawingTimeline "1" *-- "0..*" Checkpoint
+    Checkpoint "1" *-- "1" SceneState : records
+    LocalDrawing "1" *-- "1" SceneState : active state
+    SceneState "1" *-- "0..*" DrawingElement
+    SceneState "1" *-- "0..*" ImageAsset
+    DrawingElement "0..*" --> "0..1" ImageAsset : image reference
+    ComparisonResult "0..*" --> "2" SceneState : before and after
+    ComparisonResult "1" *-- "0..*" ElementChange
+    LiveRoom "1" -- "1" SharedDrawing
+    LiveRoom "0..1" -- "0..*" Collaborator : active participation

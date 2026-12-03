@@ -1,0 +1,58 @@
+classDiagram
+    class VersionHistory {
+        -diagramId: string
+        -storage: HistoryStorage
+        +list() Promise~Snapshot[]~
+        +get(id)
+        +append(entries, restoredId)
+        +restore(version, editor, isCurrent)
+        +rename(id, name)
+        +remove(id)
+        -change(transform)
+        -discard(ids)
+    }
+    class HistoryStorage {
+        <<type alias>>
+        +read(id) Promise~unknown~
+        +update(id, transform) Promise~void~
+    }
+    class createHistoryStorage {
+        <<function>>
+    }
+    class Snapshot {
+        <<type alias>>
+        +schema: 1
+        +id: string
+        +diagramId: string
+        +createdAt: number
+        +name: string
+        +summary: string
+        +scene: SnapshotScene
+    }
+    class SnapshotScene {
+        <<type alias>>
+        +elements: readonly NonDeletedExcalidrawElement[]
+        +appState
+        +files: BinaryFiles
+    }
+    class prepareRestorationSnapshots {
+        <<function>>
+    }
+    class SnapshotEditor {
+        <<type alias>>
+        +getSceneElements()
+        +getSceneElementsMapIncludingDeleted()
+        +getAppState()
+        +getFiles()
+        +addFiles(files)
+        +updateScene(scene)
+        +setViewport(options)
+    }
+    VersionHistory --> HistoryStorage : uses
+    VersionHistory ..> createHistoryStorage : default factory
+    createHistoryStorage ..> HistoryStorage : returns
+    VersionHistory ..> Snapshot : reads and writes
+    Snapshot *-- SnapshotScene
+    VersionHistory ..> prepareRestorationSnapshots : delegates
+    prepareRestorationSnapshots ..> SnapshotEditor : captures
+    prepareRestorationSnapshots ..> Snapshot : constructs

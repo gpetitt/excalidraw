@@ -1,0 +1,13 @@
+flowchart TD
+    repo["VersionHistory.restore"]
+    prepare["prepareRestorationSnapshots"]
+    snap["versionSnapshots.ts helpers"]
+    diff["compareScenes"]
+    write["VersionHistory.append and discard"]
+    apply["applyRestore"]
+    repo -->|prepare both entries| prepare
+    prepare -->|prepare, capture, create| snap
+    prepare -->|generate restored summary| diff
+    repo -->|transaction and recovery| write
+    repo -->|detect drift| diff
+    repo -->|apply after checks| apply

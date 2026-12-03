@@ -1,0 +1,21 @@
+flowchart LR
+    room([Join or edit live room])
+    convert([Convert Mermaid input])
+    save([Save or restore a checkpoint])
+    reopen([Read a local drawing timeline])
+    wrong["Misuse: wrong timeline association"]
+    corrupt["Misuse: malformed snapshot"]
+    quota["Misuse: storage exhaustion"]
+    stale["Misuse: stale or partial restoration"]
+    retained["Misuse: recover content removed from the live scene"]
+    access["Misuse: unauthorized room access"]
+    flood["Misuse: excessive collaboration traffic"]
+    input["Misuse: untrusted or oversized Mermaid"]
+    wrong -. threatens .-> reopen
+    retained -. threatens .-> reopen
+    corrupt -. threatens .-> save
+    quota -. threatens .-> save
+    stale -. threatens .-> save
+    access -. threatens .-> room
+    flood -. threatens .-> room
+    input -. threatens .-> convert

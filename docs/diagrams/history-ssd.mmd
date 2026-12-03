@@ -1,0 +1,14 @@
+sequenceDiagram
+    actor User as Creator
+    participant App as Excalidraw web app
+    User->>App: Open Version history
+    App-->>User: Display timeline
+    User->>App: Save version with optional name
+    App-->>User: Show selected checkpoint or saving error
+    User->>App: Enter comparison and choose two different versions
+    App-->>User: Show older and newer previews and change summary
+    User->>App: Exit comparison and select target
+    User->>App: Request restore
+    App-->>User: Ask for confirmation
+    User->>App: Confirm restore
+    App-->>User: Show restored scene and updated timeline or error

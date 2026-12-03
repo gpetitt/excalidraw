@@ -1,0 +1,49 @@
+classDiagram
+    class VersionHistoryDialog {
+        <<function component>>
+        +diagramId
+        +editor
+        +isCurrent
+        +onClose
+    }
+    class SinglePreview {
+        <<function component>>
+    }
+    class VersionComparison {
+        <<function component>>
+    }
+    class VersionPreview {
+        <<function component>>
+    }
+    class ExcalidrawImperativeAPI {
+        <<interface>>
+    }
+    class VersionHistory
+    class compareScenes {
+        <<function>>
+    }
+    class ComparisonStrategy {
+        <<interface>>
+        +kind: ModificationKind
+        +hasChanged(before, after) boolean
+    }
+    class fieldStrategies {
+        <<array of strategy objects>>
+    }
+    class createOrderStrategy {
+        <<function>>
+    }
+    class createOtherStrategy {
+        <<function>>
+    }
+    VersionHistoryDialog ..> VersionHistory : creates
+    VersionHistoryDialog ..> ExcalidrawImperativeAPI : receives
+    VersionHistoryDialog ..> SinglePreview : renders
+    VersionHistoryDialog ..> VersionComparison : renders
+    SinglePreview ..> VersionPreview : renders
+    VersionComparison ..> VersionPreview : renders twice
+    VersionComparison ..> compareScenes : calls
+    compareScenes ..> ComparisonStrategy : invokes
+    fieldStrategies ..> ComparisonStrategy : conforms
+    createOrderStrategy ..> ComparisonStrategy : returns
+    createOtherStrategy ..> ComparisonStrategy : returns

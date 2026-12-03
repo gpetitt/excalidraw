@@ -1,0 +1,38 @@
+sequenceDiagram
+    actor User
+    participant UI as VersionHistoryDialog
+    participant Repo as VersionHistory
+    participant Prep as prepareRestorationSnapshots
+    participant Store as HistoryStorage / IndexedDB
+    participant Editor as Editor API
+    User->>UI: Confirm restore
+    UI->>Repo: restore(selected, editor, isCurrent)
+    Repo->>Repo: Validate diagram ID and isCurrent
+    break Identity check fails
+        Repo-->>UI: Reject before preparation
+    end
+    Repo->>Prep: Prepare target and backup
+    Prep->>Editor: Read current scene and referenced files
+    Prep-->>Repo: Target, current, backup, restored or preparation error
+    break Preparation fails
+        Repo-->>UI: Reject before storage write
+    end
+    Repo->>Store: Append both records atomically
+    alt Append rejects
+        Repo-->>UI: Reject without applying target
+    else Append commits
+        Repo->>Repo: Check isCurrent again and compare current with recaptured scene
+        alt Drawing or compared scene changed, or capture fails
+            Repo->>Store: Discard backup and restored records
+            Repo-->>UI: Report failure
+        else Checks pass
+            Repo->>Editor: applyRestore adds files, updates scene, and fits viewport
+            alt Editor operation fails
+                Repo->>Store: Discard restored record and retain backup
+                Repo-->>UI: Report failure
+            else Editor operation completes
+                Repo-->>UI: Updated timeline and restored record
+                UI-->>User: Show restored scene and success status
+            end
+        end
+    end

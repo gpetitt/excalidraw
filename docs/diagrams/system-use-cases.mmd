@@ -1,0 +1,21 @@
+flowchart LR
+    creator["Actor: Canvas creator"]
+    peer["Actor: Remote collaborator"]
+    relay["Supporting actor: Socket.IO relay"]
+    firebase["Supporting actor: Firebase"]
+    subgraph app["Excalidraw web app"]
+        draw([Create and edit drawing])
+        png([Export drawing as PNG])
+        room([Collaborate in a live room])
+        save([Save a version])
+        browse([Browse version history])
+        preview([Preview a version])
+        compare([Compare two versions])
+        restore([Restore a version])
+        rename([Rename a version])
+        remove([Delete a version])
+    end
+    creator --- draw & png & room
+    creator --- save & browse & preview & compare & restore & rename & remove
+    peer --- room
+    room --- relay & firebase

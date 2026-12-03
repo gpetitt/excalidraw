@@ -1,0 +1,23 @@
+flowchart TD
+    user["Files, clipboard, user input"]
+    external["External embeds"]
+    subgraph browser["Browser and origin"]
+        editor["Editor and import handlers"]
+        parser["Mermaid integration"]
+        history["Version History"]
+        inbound["Validated restoration"]
+        storage[("IndexedDB history")]
+        live[("Local scene and images")]
+        collab["Collab and Portal"]
+    end
+    subgraph remote["External service boundary"]
+        relay["Socket.IO relay"]
+        firebase["Firebase services"]
+    end
+    user --> editor
+    editor --> parser & history & live & collab
+    history <-->|history transactions| storage
+    history --> inbound --> editor
+    external --> editor
+    collab <-->|encrypted scene updates| relay
+    collab <-->|collaboration persistence| firebase

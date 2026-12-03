@@ -1,0 +1,38 @@
+flowchart TD
+    subgraph ui["Presentation"]
+        menu["AppMainMenu"]
+        dialog["VersionHistoryDialog"]
+        preview["VersionPreview"]
+    end
+    subgraph orchestration["Application and coordination"]
+        host["excalidraw-app App.tsx"]
+        comparison["compareScenes with strategies"]
+        snapshots["versionSnapshots.ts"]
+        preparation["Restore snapshot preparation"]
+        repo["VersionHistory"]
+    end
+    subgraph editor["Editor and drawing"]
+        api["Editor API"]
+        canvas["Canvas export"]
+        undo["Undo and redo"]
+    end
+    subgraph persistence["Browser persistence"]
+        adapter["createHistoryStorage"]
+        store[("IndexedDB checkpoints")]
+        local["LocalData autosave"]
+    end
+    subgraph ext["External collaboration dependencies"]
+        collab["Collab and Portal"]
+        services["Socket.IO and Firebase"]
+    end
+    host --> menu & local & collab
+    menu -->|opens via host callback| dialog
+    dialog --> preview & repo & comparison & snapshots
+    preview --> canvas
+    repo --> preparation & comparison & snapshots & adapter
+    preparation --> snapshots & comparison
+    adapter -->|idb-keyval| store
+    snapshots --> api
+    api -->|immediate update capture| undo
+    api -->|scene change| local
+    collab --> services

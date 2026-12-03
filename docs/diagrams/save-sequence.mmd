@@ -1,0 +1,24 @@
+sequenceDiagram
+    actor User
+    participant UI as VersionHistoryDialog
+    participant Snap as versionSnapshots.ts
+    participant Diff as compareScenes
+    participant Repo as VersionHistory
+    participant Store as HistoryStorage / IndexedDB
+    User->>UI: Save version
+    UI->>UI: run and check isCurrent
+    UI->>Snap: captureScene(editor)
+    opt A previous displayed checkpoint exists
+        UI->>Diff: compareScenes(previous.scene, scene)
+        Diff-->>UI: summary
+    end
+    UI->>Snap: createSnapshot(diagramId, scene, name, summary)
+    UI->>Repo: append([version])
+    Repo->>Store: update(diagramId, transform)
+    Store-->>Repo: Transaction completes or rejects
+    alt Committed
+        Repo-->>UI: Updated snapshots
+        UI-->>User: Version saved and selected
+    else Rejected
+        UI-->>User: Show saving error
+    end

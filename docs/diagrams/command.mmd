@@ -1,0 +1,28 @@
+classDiagram
+    class App
+    class ActionManager {
+        +registerAction(action: Action) void
+        +executeAction(action: T, source: ActionSource, value) void
+    }
+    class Action {
+        <<interface>>
+        +perform: ActionFn
+    }
+    class createUndoAction {
+        <<function>>
+    }
+    class createRedoAction {
+        <<function>>
+    }
+    class History {
+        +undo(elements: SceneElementsMap, appState: AppState)
+        +redo(elements: SceneElementsMap, appState: AppState)
+    }
+    App --> ActionManager : creates and registers
+    App ..> createUndoAction : calls
+    App ..> createRedoAction : calls
+    ActionManager --> Action : stores and dispatches
+    createUndoAction ..> Action : returns undo object
+    createRedoAction ..> Action : returns redo object
+    createUndoAction ..> History : captures receiver
+    createRedoAction ..> History : captures receiver

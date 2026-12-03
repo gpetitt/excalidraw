@@ -1,0 +1,31 @@
+---
+config:
+    flowchart:
+        rankSpacing: 20
+---
+flowchart TD
+    selected(["Target selected"])
+    confirm{"Confirm restore?"}
+    prepare["Validate identity and prepare target, backup and restored entry"]
+    ready{"Preparation succeeds?"}
+    append["Append both entries in one transaction"]
+    stored{"Storage committed?"}
+    check{"Drawing still current and scene unchanged?"}
+    apply["Apply files, scene and viewport"]
+    applied{"Editor update succeeds?"}
+    both["Attempt to discard both entries"]
+    one["Attempt to discard restored entry and keep backup"]
+    failure(["Show error"])
+    cancel(["Return to selected version"])
+    done(["Select restored entry and show success"])
+    selected --> confirm
+    confirm -->|Cancel| cancel
+    confirm -->|Confirm| prepare --> ready
+    ready -->|No| failure
+    ready -->|Yes| append --> stored
+    stored -->|No| failure
+    stored -->|Yes| check
+    check -->|No or capture error| both --> failure
+    check -->|Yes| apply --> applied
+    applied -->|No| one --> failure
+    applied -->|Yes| done

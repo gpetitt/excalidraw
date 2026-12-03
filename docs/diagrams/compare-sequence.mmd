@@ -1,0 +1,17 @@
+sequenceDiagram
+    actor User
+    participant UI as VersionHistoryDialog
+    participant View as VersionComparison
+    participant Diff as compareScenes
+    participant Preview as VersionPreview
+    User->>UI: Select Older and Newer
+    alt Two different IDs
+        UI->>View: Render with older and newer
+        View->>Diff: compareScenes(older.scene, newer.scene)
+        Diff-->>View: Changes, counts, settings flag, summary
+        View->>View: Compute common bounds
+        View->>Preview: Render each saved scene with change overlays
+        View-->>User: Display side-by-side result
+    else Same ID
+        UI-->>User: Prompt for different versions
+    end

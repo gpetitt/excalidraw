@@ -1,0 +1,26 @@
+classDiagram
+    class History {
+        +onHistoryChangedEmitter: Emitter
+        +record(delta: StoreDelta) void
+        +clear() void
+    }
+    class Emitter~T~ {
+        +on(...handlers) UnsubscribeCallback
+        +off(...handlers) void
+        +trigger(...payload: T) Emitter
+    }
+    class HistoryChangedEvent {
+        +isUndoStackEmpty: boolean
+        +isRedoStackEmpty: boolean
+    }
+    class Subscriber~T~ {
+        <<function type>>
+    }
+    class useEmitter {
+        <<React hook>>
+    }
+    History *-- Emitter : owns
+    History ..> HistoryChangedEvent : publishes
+    Emitter --> Subscriber : registers and invokes
+    useEmitter ..> Emitter : subscribes and cleans up
+    useEmitter ..> Subscriber : supplies state callback

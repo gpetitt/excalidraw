@@ -1,0 +1,11 @@
+sequenceDiagram
+    actor Creator
+    participant App as Excalidraw live collaboration
+    actor Peer
+    Creator->>App: Start live session
+    App-->>Creator: Show shareable room link
+    Creator-->>Peer: Share the room link
+    Peer->>App: Open the link and join
+    App-->>Peer: Display the room drawing
+    Creator->>App: Edit the drawing
+    App-->>Peer: Display synchronized scene update
